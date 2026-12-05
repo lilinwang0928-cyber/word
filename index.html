@@ -496,6 +496,7 @@ code{font-family:var(--f-kai);background:var(--grid-tint);color:var(--grid);padd
 
 /* ---------- 匯出匯入 ---------- */
 .sync{display:grid;gap:14px;margin-bottom:6px;border-color:var(--gold)}
+.reloadbox{display:grid;gap:12px;margin-bottom:6px;border-color:var(--grid)}
 .sync2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 @media (max-width:760px){.sync2{grid-template-columns:minmax(0,1fr)}}
 .sbox{display:grid;gap:8px;background:var(--sunk);border-radius:12px;padding:14px;align-content:start}
@@ -707,9 +708,22 @@ section.view .eyebrow{color:var(--acc)}
         <span>練習<b id="pgQuiz">0/15</b></span>
         <span>已讀書目<b id="pgBooks">0</b></span>
         <button class="btn" id="syncOpen" aria-expanded="false" style="padding:4px 10px;font-size:12.5px">⇅ 匯出・匯入</button>
+        <button class="btn" id="reloadBtn" title="重新載入頁面，寫過的內容都會保留" style="padding:4px 10px;font-size:12.5px">⟳ 重新整理</button>
       </div>
     </div>
   </header>
+  <section class="card reloadbox" id="reloadBox" hidden>
+    <div class="row" style="justify-content:space-between;align-items:flex-start">
+      <div><p class="eyebrow">重新整理</p><h2>要怎麼重新開始？</h2><p class="hint">「重新載入」只會刷新畫面，寫過的作文、批閱和收藏都會留著。「清除全部重來」會刪掉這台裝置上的所有內容，建議先用「⇅ 匯出・匯入」備份。</p></div>
+      <button class="btn" id="reloadClose">關閉</button>
+    </div>
+    <div class="row">
+      <button class="btn solid" id="reloadSoft">⟳ 重新載入（保留內容）</button>
+      <button class="btn" id="reloadTop">回到第一章</button>
+      <button class="btn red" id="reloadHard">清除全部重來</button>
+    </div>
+    <div id="hardConfirm" hidden class="row" style="padding:8px 10px;border-radius:8px;background:var(--red-soft)"><span class="hint" style="color:var(--red)">確定要刪除這台裝置上的全部內容嗎？刪除後無法復原。</span><button class="btn red" id="hardYes">確定清除</button><button class="btn" id="hardNo">取消</button></div>
+  </section>
   <section class="card sync" id="sync" hidden>
     <div class="row" style="justify-content:space-between;align-items:flex-start">
       <div><p class="eyebrow">換裝置・備份進度</p><h2>把學習單搬到另一台裝置</h2>
@@ -2074,6 +2088,18 @@ function bindNav(){
   var bar=$("nowbar");bar.hidden=false;bar.style.visibility="hidden";bar.style.opacity="0";
   try{new IntersectionObserver(function(en){var v=!en[0].isIntersecting;bar.style.visibility=v?"visible":"hidden";bar.style.opacity=v?"1":"0";}).observe($("toc"));}catch(e){bar.style.visibility="visible";bar.style.opacity="1";}
 }
+/* ---------- 重新整理 ---------- */
+function bindReload(){
+  var box=$("reloadBox");
+  function open(o){box.hidden=!o;if(o){$("hardConfirm").hidden=true;box.scrollIntoView({behavior:"smooth",block:"start"});}}
+  $("reloadBtn").addEventListener("click",function(){open(box.hidden);});
+  $("reloadClose").addEventListener("click",function(){open(false);});
+  $("reloadSoft").addEventListener("click",function(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}location.reload();});
+  $("reloadTop").addEventListener("click",function(){open(false);goCh(ORDER[0][0]);window.scrollTo({top:0,behavior:"smooth"});});
+  $("reloadHard").addEventListener("click",function(){$("hardConfirm").hidden=false;});
+  $("hardNo").addEventListener("click",function(){$("hardConfirm").hidden=true;});
+  $("hardYes").addEventListener("click",function(){clearTimeout(saveT);try{localStorage.removeItem(KEY);}catch(e){}window.onbeforeunload=null;save=function(){};location.reload();});
+}
 /* ---------- 事件 ---------- */
 function show(target){
   document.querySelectorAll("section.view").forEach(function(s){s.hidden=s.id!==target;});
@@ -2151,7 +2177,7 @@ function init(){
     st.last=o;save();renderQuiz();
   });
   $("qreset").addEventListener("click",function(){state.quiz={};save();renderQuiz();toast("已重設練習");});
-  bindNew();bindBibi();bindCheer();bindPath();bindSync();bindIce();bindUnits();bindQuote();
+  bindNew();bindBibi();bindCheer();bindPath();bindSync();bindIce();bindUnits();bindQuote();bindReload();
   renderSheets();renderGroups();renderPunct();renderQuiz();renderMap();renderBooks();renderRhet();renderWy();renderCheer();renderPath();renderStation();renderPocket();renderUnits();renderQuote();
   var h=(location.hash||"").slice(1);
   show($(h)&&$(h).classList.contains("view")?h:(state.tab||"v-write"));
